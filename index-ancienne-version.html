@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MonPermis — Accompagnement pédagogique auto-école</title>
+  <style>
+    :root {
+      --primary: #3B82F6;
+      --primary-dark: #1D4ED8;
+      --primary-light: #EFF6FF;
+      --success: #10B981;
+      --success-light: #ECFDF5;
+      --warning: #F59E0B;
+      --danger: #EF4444;
+      --danger-light: #FEF2F2;
+      --text: #1E293B;
+      --text-muted: #64748B;
+      --border: #E2E8F0;
+      --bg: #F8FAFC;
+      --white: #FFFFFF;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(0,0,0,.1), 0 1px 2px rgba(0,0,0,.06);
+      --shadow-md: 0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.06);
+      --shadow-lg: 0 10px 15px rgba(0,0,0,.1), 0 4px 6px rgba(0,0,0,.05);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.5;
+    }
+    #app {
+      min-height: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      background: var(--white);
+      position: relative;
+    }
+    .screen { display: none; min-height: 100vh; flex-direction: column; animation: fadeIn 0.3s ease; }
+    .screen.active { display: flex; }
+
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes slideInRight { from { opacity:0; transform:translateX(24px); } to { opacity:1; transform:translateX(0); } }
+    @keyframes slideInLeft  { from { opacity:0; transform:translateX(-24px); } to { opacity:1; transform:translateX(0); } }
+    @keyframes scaleIn { from { opacity:0; transform:scale(0.93); } to { opacity:1; transform:scale(1); } }
+    @keyframes bounce { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-6px); } }
+
+    /* ── Boutons ── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 14px 24px; border-radius: var(--radius); font-size: 15px; font-weight: 600;
+      cursor: pointer; border: none; transition: all 0.2s ease; text-decoration: none; width: 100%;
+    }
+    .btn-primary { background: white; color: var(--primary-dark); }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: var(--shadow-lg); }
+    .btn-outline { background: transparent; color: white; border: 1.5px solid rgba(255,255,255,0.4); }
+    .btn-outline:hover { background: rgba(255,255,255,0.1); }
+    .btn-blue { background: var(--primary); color: white; }
+    .btn-blue:hover { background: var(--primary-dark); transform: translateY(-1px); }
+    .btn-success { background: var(--success); color: white; }
+    .btn-success:hover { background: #059669; transform: translateY(-1px); }
+    .btn-ghost { background: var(--bg); color: var(--text); border: 1.5px solid var(--border); }
+    .btn-ghost:hover { background: var(--border); }
+
+    /* ── Header partagé ── */
+    .screen-header {
+      background: var(--primary); color: white;
+      padding: 18px 20px; display: flex; align-items: center; gap: 12px;
+      flex-shrink: 0;
+    }
+    .back-btn {
+      background: rgba(255,255,255,0.2); border: none; color: white;
+      width: 36px; height: 36px; border-radius: 50%; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 17px;
+    }
+    .screen-header h1 { font-size: 17px; font-weight: 600; }
+
+    /* ══════════════════════════════════════
+       SCREEN 1 — ACCUEIL
+    ══════════════════════════════════════ */
+    #screen-accueil {
+      background: linear-gradient(145deg, #1E3A5F 0%, #2563EB 100%);
+      color: white; justify-content: space-between; padding: 56px 24px 44px; text-align: center;
+    }
+    .accueil-logo { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .logo-icon {
+      width: 72px; height: 72px; background: rgba(255,255,255,0.15);
+      border-radius: 18px; display: flex; align-items: center; justify-content: center;
+    }
+    .logo-name { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+    .logo-tagline { font-size: 12px; opacity: 0.7; text-transform: uppercase; letter-spacing: 1px; }
+    .accueil-hero { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; padding: 32px 0; }
+    .accueil-title { font-size: 25px; font-weight: 700; line-height: 1.3; }
+    .accueil-desc { font-size: 14px; opacity: 0.85; max-width: 290px; line-height: 1.65; }
+    .features-list { list-style:none; display:flex; flex-direction:column; gap:9px; width:100%; max-width:270px; text-align:left; }
+    .features-list li { display:flex; align-items:center; gap:10px; font-size:13px; opacity:0.9; }
+    .feat-icon {
+      width:28px; height:28px; background:rgba(255,255,255,0.18); border-radius:50%;
+      display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:13px;
+    }
+    .accueil-actions { display:flex; flex-direction:column; gap:11px; width:100%; }
+
+    /* ══════════════════════════════════════
+       SCREEN 2A — INSCRIPTION
+    ══════════════════════════════════════ */
+    .form-container { padding: 28px 22px; display:flex; flex-direction:column; gap:18px; flex:1; }
+    .form-group { display:flex; flex-direction:column; gap:5px; }
+    .form-label { font-size:13px; font-weight:600; color:var(--text); }
+    .form-input {
+      padding: 12px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+      font-size: 15px; color: var(--text); background: var(--white);
+      transition: border-color .2s, box-shadow .2s; outline: none; width: 100%;
+    }
+    .form-input:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(59,130,246,.15); }
+    .strength-wrap { display:flex; gap:4px; margin-top:5px; }
+    .sbar { height:4px; flex:1; border-radius:2px; background:var(--border); transition:background .3s; }
+    .sbar.weak { background:var(--danger); }
+    .sbar.med  { background:var(--warning); }
+    .sbar.good { background:var(--success); }
+    .strength-hint { font-size:11px; color:var(--text-muted); margin-top:3px; }
+    .pwd-rules { display:flex; flex-direction:column; gap:4px; margin-top:7px; }
+    .pwd-rule { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-muted); transition:color .2s; }
+    .pwd-rule.ok { color:var(--success); }
+    .rule-dot { width:13px; height:13px; border-radius:50%; border:1.5px solid currentColor; display:flex; align-items:center; justify-content:center; font-size:8px; flex-shrink:0; }
+    .rgpd-box { background:var(--bg); border-radius:var(--radius-sm); padding:14px; display:flex; flex-direction:column; gap:9px; }
+    .rgpd-text { font-size:11px; color:var(--text-muted); line-height:1.6; }
+    .check-row { display:flex; align-items:flex-start; gap:9px; }
+    .check-row input { width:16px; height:16px; margin-top:2px; flex-shrink:0; accent-color:var(--primary); cursor:pointer; }
+    .check-label { font-size:12px; color:var(--text); cursor:pointer; line-height:1.45; }
+
+    /* ══════════════════════════════════════
+       SCREEN 2B — CHOIX BOÎTE
+    ══════════════════════════════════════ */
+    .boite-wrap { padding:28px 22px; display:flex; flex-direction:column; gap:20px; flex:1; }
+    .boite-intro { text-align:center; }
+    .boite-intro h2 { font-size:20px; font-weight:700; margin-bottom:6px; }
+    .boite-intro p  { font-size:13px; color:var(--text-muted); }
+    .boite-cards { display:flex; flex-direction:column; gap:14px; flex:1; }
+    .boite-card {
+      border:2px solid var(--border); border-radius:var(--radius); padding:22px 18px;
+      cursor:pointer; transition:all .25s ease; display:flex; flex-direction:column;
+      align-items:center; gap:10px; text-align:center; flex:1;
+    }
+    .boite-card:hover, .boite-card.selected { border-color:var(--primary); background:var(--primary-light); transform:translateY(-2px); box-shadow:var(--shadow-md); }
+    .boite-card-title { font-size:19px; font-weight:700; }
+    .boite-card-desc  { font-size:13px; color:var(--text-muted); line-height:1.5; }
+    .badge { padding:4px 10px; border-radius:20px; font-size:11px; font-weight:600; }
+    .badge-blue { background:var(--primary-light); color:var(--primary); }
+    .badge-amber { background:#FFF7ED; color:#D97706; }
+
+    /* ══════════════════════════════════════
+       SCREEN 3 — DASHBOARD
+    ══════════════════════════════════════ */
+    #screen-dashboard { background:var(--bg); }
+    .dash-header { background:var(--primary); color:white; padding:22px 22px 28px; flex-shrink:0; }
+    .dash-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+    .dash-greeting h2 { font-size:17px; font-weight:700; }
+    .dash-greeting p  { font-size:12px; opacity:.75; margin-top:2px; }
+    .avatar { width:40px; height:40px; background:rgba(255,255,255,0.2); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:18px; }
+    .prog-card { background:rgba(255,255,255,0.14); border-radius:var(--radius); padding:16px 18px; display:flex; align-items:center; gap:18px; }
+    .prog-ring { position:relative; flex-shrink:0; }
+    .prog-ring svg { transform:rotate(-90deg); }
+    .prog-ring-label { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; }
+    .prog-ring-label .pct { font-size:20px; font-weight:800; display:block; line-height:1; }
+    .prog-ring-label .sub { font-size:9px; opacity:.75; }
+    .prog-info h3 { font-size:15px; font-weight:600; margin-bottom:3px; }
+    .prog-info p  { font-size:12px; opacity:.8; }
+    .mini-bar { margin-top:8px; height:5px; background:rgba(255,255,255,0.3); border-radius:3px; overflow:hidden; }
+    .mini-bar-fill { height:100%; background:white; border-radius:3px; transition:width .7s ease; }
+
+    /* Tabs */
+    .tabs { display:flex; background:var(--white); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:10; flex-shrink:0; }
+    .tab-btn { flex:1; padding:13px; border:none; background:none; font-size:13px; font-weight:500; color:var(--text-muted); cursor:pointer; border-bottom:2px solid transparent; transition:all .2s; }
+    .tab-btn.active { color:var(--primary); border-bottom-color:var(--primary); font-weight:700; }
+    .tab-pane { display:none; }
+    .tab-pane.active { display:block; }
+
+    /* Module list */
+    .etape-label { padding:14px 16px 2px; font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.8px; }
+    .modules-list { padding:10px 14px 20px; display:flex; flex-direction:column; gap:9px; }
+    .mod-item {
+      background:var(--white); border-radius:var(--radius); padding:14px 14px;
+      display:flex; align-items:center; gap:12px; box-shadow:var(--shadow); transition:all .2s;
+    }
+    .mod-item.clickable { cursor:pointer; }
+    .mod-item.clickable:hover { transform:translateX(3px); box-shadow:var(--shadow-md); }
+    .mod-item.locked { opacity:.58; }
+    .mod-icon { width:42px; height:42px; border-radius:11px; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:19px; }
+    .ico-todo { background:var(--primary-light); }
+    .ico-done { background:var(--success-light); }
+    .ico-lock { background:var(--bg); }
+    .mod-info { flex:1; min-width:0; }
+    .mod-title { font-size:13px; font-weight:600; margin-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .mod-sub   { font-size:11px; color:var(--text-muted); }
+    .mod-badge { padding:4px 8px; border-radius:6px; font-size:11px; font-weight:600; white-space:nowrap; flex-shrink:0; }
+    .mb-todo { background:var(--primary-light); color:var(--primary); }
+    .mb-done { background:var(--success-light); color:var(--success); }
+    .mb-lock { background:var(--bg); color:var(--text-muted); border:1px solid var(--border); }
+
+    /* ══════════════════════════════════════
+       SCREEN 4 — LEÇON
+    ══════════════════════════════════════ */
+    #screen-lecon { background:var(--white); }
+    .lecon-top { padding:14px 18px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+    .back-light { background:var(--bg); border:1.5px solid var(--border); color:var(--text); width:34px; height:34px; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+    .dots { display:flex; gap:5px; justify-content:center; flex:1; }
+    .dot { width:7px; height:7px; border-radius:50%; background:var(--border); transition:all .3s; }
+    .dot.active { background:var(--primary); transform:scale(1.35); }
+    .dot.done   { background:var(--success); }
+    .slide-wrap { flex:1; overflow:hidden; }
+    .slide { display:none; padding:22px 22px 16px; flex-direction:column; gap:16px; min-height:calc(100vh - 140px); }
+    .slide.active { display:flex; animation:slideInRight .32s ease; }
+    .slide.going-left { animation:slideInLeft .32s ease; }
+    .slide-tag { display:inline-flex; align-items:center; gap:5px; padding:5px 11px; background:var(--primary-light); color:var(--primary); border-radius:20px; font-size:11px; font-weight:700; width:fit-content; }
+    .slide-title { font-size:21px; font-weight:700; line-height:1.3; }
+    .slide-svg { width:100%; max-width:260px; margin:0 auto; animation:scaleIn .4s ease .08s both; }
+    .slide-body { display:flex; flex-direction:column; gap:11px; animation:fadeIn .4s ease .12s both; }
+    .slide-text { font-size:14px; line-height:1.65; color:var(--text); }
+    .info-box { background:var(--primary-light); border-left:3px solid var(--primary); border-radius:0 var(--radius-sm) var(--radius-sm) 0; padding:11px 13px; }
+    .info-box p { font-size:13px; color:var(--primary-dark); line-height:1.5; }
+    .tip-box  { background:#FFFBEB; border-left:3px solid var(--warning); border-radius:0 var(--radius-sm) var(--radius-sm) 0; padding:11px 13px; }
+    .tip-box p  { font-size:13px; color:#92400E; line-height:1.5; }
+    .checklist { display:flex; flex-direction:column; gap:7px; }
+    .cl-item { display:flex; align-items:flex-start; gap:8px; font-size:13px; line-height:1.45; }
+    .cl-icon { color:var(--success); flex-shrink:0; margin-top:1px; font-size:14px; }
+    .lecon-nav { padding:12px 20px; display:flex; gap:10px; border-top:1px solid var(--border); flex-shrink:0; }
+    .slide-counter { text-align:center; font-size:11px; color:var(--text-muted); padding:0 20px 2px; }
+
+    /* ══════════════════════════════════════
+       SCREEN 5 — QUIZ
+    ══════════════════════════════════════ */
+    #screen-quiz { background:var(--bg); }
+    .quiz-top { background:var(--primary); color:white; padding:18px 22px; flex-shrink:0; }
+    .quiz-top h2 { font-size:17px; font-weight:700; margin-bottom:3px; }
+    .quiz-top p  { font-size:12px; opacity:.8; }
+    .quiz-pbar { height:4px; background:rgba(255,255,255,0.3); border-radius:2px; margin-top:10px; overflow:hidden; }
+    .quiz-pfill { height:100%; background:white; border-radius:2px; transition:width .4s ease; }
+    .quiz-body { padding:18px; display:flex; flex-direction:column; gap:16px; }
+    .q-card { background:var(--white); border-radius:var(--radius); padding:18px; box-shadow:var(--shadow); }
+    .q-num  { font-size:11px; font-weight:700; color:var(--primary); text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px; }
+    .q-text { font-size:15px; font-weight:600; line-height:1.4; margin-bottom:14px; }
+    .options { display:flex; flex-direction:column; gap:9px; }
+    .opt {
+      border:2px solid var(--border); border-radius:var(--radius-sm); padding:12px 14px;
+      cursor:pointer; font-size:13px; transition:all .2s; display:flex; align-items:center; gap:9px;
+      background:var(--white); text-align:left; width:100%;
+    }
+    .opt:hover:not(.locked) { border-color:var(--primary); background:var(--primary-light); }
+    .opt.correct { border-color:var(--success); background:var(--success-light); }
+    .opt.wrong   { border-color:var(--danger);  background:var(--danger-light); }
+    .opt.locked  { cursor:default; }
+    .opt-letter {
+      width:22px; height:22px; border-radius:50%; background:var(--bg); border:1.5px solid var(--border);
+      display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700;
+      flex-shrink:0; transition:all .2s;
+    }
+    .opt.correct .opt-letter { background:var(--success); border-color:var(--success); color:white; }
+    .opt.wrong   .opt-letter { background:var(--danger);  border-color:var(--danger);  color:white; }
+    .fb { border-radius:var(--radius-sm); padding:12px 14px; animation:scaleIn .28s ease; margin-top:12px; }
+    .fb-ok   { background:var(--success-light); border:1px solid #A7F3D0; }
+    .fb-bad  { background:var(--danger-light);  border:1px solid #FECACA; }
+    .fb-title { font-size:13px; font-weight:700; margin-bottom:3px; }
+    .fb-ok  .fb-title { color:#065F46; }
+    .fb-bad .fb-title { color:#991B1B; }
+    .fb-desc { font-size:12px; line-height:1.5; }
+    .fb-ok  .fb-desc { color:#047857; }
+    .fb-bad .fb-desc { color:#B91C1C; }
+
+    /* Score */
+    .score-screen { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:44px 24px; text-align:center; gap:20px; flex:1; }
+    .score-emoji { font-size:56px; animation:bounce 1.2s ease infinite; }
+    .score-circle { width:110px; height:110px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-direction:column; }
+    .sc-perfect { background:var(--success-light); border:3px solid var(--success); }
+    .sc-good    { background:#FFFBEB;              border:3px solid var(--warning); }
+    .sc-retry   { background:var(--danger-light);  border:3px solid var(--danger); }
+    .score-val  { font-size:34px; font-weight:800; line-height:1; }
+    .score-pct  { font-size:12px; color:var(--text-muted); margin-top:2px; }
+    .score-title { font-size:20px; font-weight:700; }
+    .score-sub   { font-size:14px; color:var(--text-muted); max-width:270px; line-height:1.6; }
+    .score-actions { display:flex; flex-direction:column; gap:9px; width:100%; }
+
+    /* ══════════════════════════════════════
+       PRÉVISIONNEL (onglet dans dashboard)
+    ══════════════════════════════════════ */
+    .prev-wrap { padding:16px; display:flex; flex-direction:column; gap:16px; }
+    .filter-row { display:flex; gap:7px; overflow-x:auto; padding-bottom:3px; }
+    .chip { padding:7px 13px; border-radius:20px; font-size:12px; font-weight:500; cursor:pointer; white-space:nowrap; border:1.5px solid var(--border); background:var(--white); color:var(--text-muted); transition:all .2s; }
+    .chip.on { background:var(--primary); color:white; border-color:var(--primary); }
+    .empty-state { background:var(--white); border-radius:var(--radius); padding:44px 22px; text-align:center; box-shadow:var(--shadow); }
+    .empty-icon  { font-size:44px; margin-bottom:14px; }
+    .empty-title { font-size:16px; font-weight:600; margin-bottom:7px; }
+    .empty-desc  { font-size:13px; color:var(--text-muted); line-height:1.6; max-width:230px; margin:0 auto; }
+
+    /* Toast */
+    .toast {
+      position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(70px);
+      background:#1E293B; color:white; padding:11px 18px; border-radius:22px;
+      font-size:13px; font-weight:500; z-index:200; transition:transform .3s ease;
+      white-space:nowrap; box-shadow:var(--shadow-lg);
+    }
+    .toast.show { transform:translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ══════ SCREEN 1 : ACCUEIL ══════ -->
+  <div id="screen-accueil" class="screen active">
+    <div class="accueil-logo">
+      <div class="logo-icon">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+          <path d="M20 6C13.4 6 8 11.4 8 18c0 3.9 1.9 7.4 4.9 9.6L12 34h16l-0.9-6.4C30.1 25.4 32 21.9 32 18c0-6.6-5.4-12-12-12z" fill="white" opacity="0.92"/>
+          <circle cx="20" cy="18" r="4" fill="rgba(255,255,255,0.35)"/>
+          <rect x="16" y="32" width="8" height="2" rx="1" fill="white" opacity="0.55"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-name">MonPermis</div>
+        <div class="logo-tagline">Accompagnement pédagogique</div>
+      </div>
+    </div>
+
+    <div class="accueil-hero">
+      <!-- Illustration voiture SVG -->
+      <svg width="210" height="130" viewBox="0 0 210 130" fill="none" style="opacity:.92">
+        <rect x="0" y="82" width="210" height="48" rx="4" fill="rgba(255,255,255,0.08)"/>
+        <rect x="96" y="82" width="18" height="48" fill="rgba(255,255,255,0.04)"/>
+        <rect x="99" y="87" width="6" height="11" rx="2" fill="rgba(255,255,255,0.38)"/>
+        <rect x="99" y="105" width="6" height="11" rx="2" fill="rgba(255,255,255,0.38)"/>
+        <!-- Carrosserie -->
+        <rect x="68" y="54" width="74" height="32" rx="9" fill="white" opacity="0.96"/>
+        <rect x="76" y="43" width="58" height="22" rx="7" fill="white" opacity="0.82"/>
+        <!-- Roues -->
+        <circle cx="84" cy="86" r="9" fill="rgba(255,255,255,0.22)" stroke="rgba(255,255,255,0.55)" stroke-width="2.5"/>
+        <circle cx="84" cy="86" r="4" fill="rgba(255,255,255,0.45)"/>
+        <circle cx="126" cy="86" r="9" fill="rgba(255,255,255,0.22)" stroke="rgba(255,255,255,0.55)" stroke-width="2.5"/>
+        <circle cx="126" cy="86" r="4" fill="rgba(255,255,255,0.45)"/>
+        <!-- Vitres -->
+        <rect x="80" y="46" width="17" height="14" rx="4" fill="rgba(59,130,246,0.55)"/>
+        <rect x="101" y="46" width="17" height="14" rx="4" fill="rgba(59,130,246,0.55)"/>
+        <!-- Étoiles -->
+        <text x="148" y="42" font-size="18" fill="white" opacity="0.9">★</text>
+        <text x="40" y="52" font-size="13" fill="white" opacity="0.6">★</text>
+        <text x="162" y="118" font-size="10" fill="white" opacity="0.35">★</text>
+      </svg>
+
+      <h1 class="accueil-title">Prépare ton permis,<br>à ton rythme ✨</h1>
+      <p class="accueil-desc">Des modules clairs et progressifs pour arriver serein à chaque leçon de conduite.</p>
+
+      <ul class="features-list">
+        <li><span class="feat-icon">📚</span><span>6 modules sur l'Étape 1 du programme</span></li>
+        <li><span class="feat-icon">✅</span><span>Quiz de validation après chaque module</span></li>
+        <li><span class="feat-icon">📈</span><span>Suivi de ta progression en temps réel</span></li>
+      </ul>
+    </div>
+
+    <div class="accueil-actions">
+      <button class="btn btn-primary" onclick="goTo('inscription')">Commencer gratuitement →</button>
+      <button class="btn btn-outline" onclick="goTo('dashboard')">Déjà inscrit ? Se connecter</button>
+    </div>
+  </div>
+
+  <!-- ══════ SCREEN 2A : INSCRIPTION ══════ -->
+  <div id="screen-inscription" class="screen">
+    <div class="screen-header">
+      <button class="back-btn" onclick="goTo('accueil')">←</button>
+      <h1>Créer mon compte</h1>
+    </div>
+    <div class="form-container">
+      <div class="form-group">
+        <label class="form-label">Prénom</label>
+        <input type="text" class="form-input" id="inp-prenom" placeholder="ex : Marie" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Adresse e-mail</label>
+        <input type="email" class="form-input" id="inp-email" placeholder="marie@exemple.fr" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Mot de passe</label>
+        <input type="password" class="form-input" id="inp-pwd" placeholder="Minimum 8 caractères" oninput="checkPwd(this.value)" />
+        <div id="pwd-meter" style="display:none;margin-top:6px">
+          <div class="strength-wrap">
+            <div class="sbar" id="sb1"></div>
+            <div class="sbar" id="sb2"></div>
+            <div class="sbar" id="sb3"></div>
+          </div>
+          <div class="strength-hint" id="sh"></div>
+          <div class="pwd-rules" style="margin-top:7px">
+            <div class="pwd-rule" id="r-len"><span class="rule-dot">✓</span> Au moins 8 caractères</div>
+            <div class="pwd-rule" id="r-maj"><span class="rule-dot">✓</span> Une majuscule</div>
+            <div class="pwd-rule" id="r-num"><span class="rule-dot">✓</span> Un chiffre</div>
+          </div>
+        </div>
+      </div>
+      <div class="rgpd-box">
+        <p class="rgpd-text">Tes données sont utilisées uniquement pour le suivi pédagogique. Conformément au RGPD, tu peux demander la suppression de ton compte à tout moment en contactant ton auto-école.</p>
+        <div class="check-row">
+          <input type="checkbox" id="rgpd-cb" />
+          <label class="check-label" for="rgpd-cb">J'accepte que mes données soient utilisées pour le suivi de ma progression</label>
+        </div>
+      </div>
+      <button class="btn btn-blue" onclick="submitInscription()">Créer mon compte →</button>
+    </div>
+  </div>
+
+  <!-- ══════ SCREEN 2B : CHOIX BOÎTE ══════ -->
+  <div id="screen-boite" class="screen">
+    <div class="screen-header">
+      <button class="back-btn" onclick="goTo('inscription')">←</button>
+      <h1>Type de véhicule</h1>
+    </div>
+    <div class="boite-wrap">
+      <div class="boite-intro">
+        <h2>Quel véhicule utilises-tu ?</h2>
+        <p>Ce choix adapte certaines leçons à ta formation</p>
+      </div>
+      <div class="boite-cards">
+        <!-- Automatique -->
+        <div class="boite-card" id="card-auto" onclick="pickBoite('automatique')">
+          <svg width="72" height="72" viewBox="0 0 72 72" fill="none">
+            <rect x="8" y="22" width="56" height="30" rx="9" fill="#EFF6FF"/>
+            <rect x="14" y="14" width="44" height="22" rx="7" fill="#BFDBFE"/>
+            <circle cx="36" cy="38" r="10" stroke="#3B82F6" stroke-width="3" fill="none"/>
+            <circle cx="36" cy="38" r="3" fill="#3B82F6"/>
+            <line x1="36" y1="28" x2="36" y2="31" stroke="#3B82F6" stroke-width="3" stroke-linecap="round"/>
+            <line x1="36" y1="45" x2="36" y2="48" stroke="#3B82F6" stroke-width="3" stroke-linecap="round"/>
+            <line x1="26" y1="38" x2="29" y2="38" stroke="#3B82F6" stroke-width="3" stroke-linecap="round"/>
+            <line x1="43" y1="38" x2="46" y2="38" stroke="#3B82F6" stroke-width="3" stroke-linecap="round"/>
+            <rect x="24" y="49" width="24" height="11" rx="5.5" fill="#3B82F6"/>
+            <text x="36" y="58" text-anchor="middle" font-size="7" font-weight="800" fill="white">AUTO</text>
+          </svg>
+          <div class="boite-card-title">Boîte automatique</div>
+          <div class="boite-card-desc">La transmission gère les rapports ; tu te concentres sur la route</div>
+          <span class="badge badge-blue">Recommandé débutant</span>
+        </div>
+        <!-- Manuelle -->
+        <div class="boite-card" id="card-man" onclick="pickBoite('manuelle')">
+          <svg width="72" height="72" viewBox="0 0 72 72" fill="none">
+            <rect x="8" y="22" width="56" height="30" rx="9" fill="#FFF7ED"/>
+            <rect x="14" y="14" width="44" height="22" rx="7" fill="#FED7AA"/>
+            <rect x="33" y="28" width="6" height="26" rx="3" fill="#D97706"/>
+            <circle cx="36" cy="27" r="6" fill="#F59E0B"/>
+            <circle cx="22" cy="40" r="4" fill="#D97706" opacity="0.55"/>
+            <circle cx="36" cy="40" r="4" fill="#D97706" opacity="0.55"/>
+            <circle cx="50" cy="40" r="4" fill="#D97706" opacity="0.55"/>
+            <text x="36" y="58" text-anchor="middle" font-size="7" font-weight="800" fill="#D97706">MANUELLE</text>
+          </svg>
+          <div class="boite-card-title">Boîte manuelle</div>
+          <div class="boite-card-desc">Maîtrise complète avec levier de vitesses et embrayage</div>
+          <span class="badge badge-amber">Permis étendu</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SCREEN 3 : DASHBOARD ══════ -->
+  <div id="screen-dashboard" class="screen">
+    <div class="dash-header">
+      <div class="dash-top">
+        <div class="dash-greeting">
+          <h2 id="dash-hello">Bonjour, Marie 👋</h2>
+          <p>Étape 1 en cours · Continue comme ça !</p>
+        </div>
+        <div class="avatar">🎓</div>
+      </div>
+      <div class="prog-card">
+        <div class="prog-ring">
+          <svg width="76" height="76" viewBox="0 0 76 76">
+            <circle cx="38" cy="38" r="32" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="7"/>
+            <circle cx="38" cy="38" r="32" fill="none" stroke="white" stroke-width="7"
+                    stroke-dasharray="201.1" id="prog-circle"
+                    stroke-dashoffset="201.1"
+                    stroke-linecap="round"
+                    style="transition:stroke-dashoffset 1s ease;transform:rotate(-90deg);transform-origin:38px 38px"/>
+          </svg>
+          <div class="prog-ring-label">
+            <span class="pct" id="prog-pct">0%</span>
+            <span class="sub">Étape 1</span>
+          </div>
+        </div>
+        <div class="prog-info">
+          <h3>Étape 1 — Bases</h3>
+          <p id="prog-txt">0 module complété sur 6</p>
+          <div class="mini-bar"><div class="mini-bar-fill" id="mini-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('modules',this)">📚 Modules</button>
+      <button class="tab-btn"        onclick="switchTab('prev',this)">📋 Prévisionnel</button>
+    </div>
+
+    <div id="tab-modules" class="tab-pane active">
+      <div class="etape-label">Étape 1 — Installation &amp; Prise en main</div>
+      <div class="modules-list" id="mod-list"></div>
+    </div>
+
+    <div id="tab-prev" class="tab-pane">
+      <div class="prev-wrap">
+        <div class="filter-row">
+          <button class="chip on">Toutes étapes</button>
+          <button class="chip">Étape 1</button>
+          <button class="chip">Étape 2</button>
+          <button class="chip">Étape 3</button>
+        </div>
+        <div class="empty-state">
+          <div class="empty-icon">📋</div>
+          <div class="empty-title">Prévisionnel des séances</div>
+          <p class="empty-desc">Les questions de vérification seront ajoutées prochainement par ton auto-école.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ SCREEN 4 : LEÇON ══════ -->
+  <div id="screen-lecon" class="screen">
+    <div class="lecon-top">
+      <button class="back-light" onclick="goTo('dashboard')">←</button>
+      <div class="dots" id="lecon-dots"></div>
+      <div style="width:34px"></div>
+    </div>
+    <div class="slide-wrap" id="slide-wrap"></div>
+    <div class="slide-counter" id="slide-ctr"></div>
+    <div class="lecon-nav">
+      <button class="btn btn-ghost" id="btn-prev" onclick="prevSlide()" style="display:none;width:auto;padding:14px 18px">← Retour</button>
+      <button class="btn btn-blue" id="btn-next" onclick="nextSlide()">Suivant →</button>
+    </div>
+  </div>
+
+  <!-- ══════ SCREEN 5 : QUIZ ══════ -->
+  <div id="screen-quiz" class="screen">
+    <div class="quiz-top">
+      <h2>🧠 Quiz de validation</h2>
+      <p id="quiz-sub">Module 1 · Question 1 sur 4</p>
+      <div class="quiz-pbar"><div class="quiz-pfill" id="quiz-pfill" style="width:0%"></div></div>
+    </div>
+    <div id="quiz-body"></div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ================================================================
+   DONNÉES PÉDAGOGIQUES
+   (objet à réutiliser tel quel dans la version backend / API)
+   ================================================================ */
+
+const MODULES = [
+  {
+    id: 1,
+    titre: "Installation au poste de conduite",
+    soustitre: "Volant · Regard · Trajectoire",
+    icon: "🪑",
+    slides: [
+      {
+        tag: "Introduction", tagIcon: "👋",
+        titre: "Bienvenue dans ce module",
+        svg: "intro",
+        blocs: [
+          { t:"text", v:"Ce premier module pose les fondations de ta conduite. Avant même de démarrer, une bonne installation est indispensable pour contrôler ton véhicule en sécurité." },
+          { t:"checklist", v:["Régler le siège correctement","Ajuster le volant et les rétroviseurs","Adopter la bonne position des mains","Comprendre le regard et la trajectoire"] }
+        ]
+      },
+      {
+        tag: "Siège", tagIcon: "🪑",
+        titre: "Réglage du siège",
+        svg: "siege",
+        blocs: [
+          { t:"text", v:"Le siège doit être réglé pour que tu puisses appuyer à fond sur la pédale d'embrayage (ou de frein) sans décoller le dos du dossier." },
+          { t:"info", v:"✅ Bonne position : bras légèrement fléchis lorsque les mains sont en haut du volant. Jambes non tendues au fond des pédales." },
+          { t:"tip",  v:"💡 Vérifie aussi l'appui-tête : il doit être aligné avec le centre de ta tête pour te protéger en cas de choc arrière." }
+        ]
+      },
+      {
+        tag: "Volant", tagIcon: "🏎️",
+        titre: "Position des mains sur le volant",
+        svg: "volant",
+        blocs: [
+          { t:"text", v:"La position recommandée est « 9h15 » (ou « 10h10 »), par analogie avec une horloge. Les deux mains restent symétriques et permettent une correction rapide de la trajectoire." },
+          { t:"info", v:"✅ Poignée ferme mais pas crispée. Les pouces reposent sur les branches du volant, jamais enroulés en dessous." },
+          { t:"tip",  v:"⚠️ Évite de conduire à une seule main ou de croiser les bras en virage — cela réduit fortement ta réactivité." }
+        ]
+      },
+      {
+        tag: "Rétroviseurs", tagIcon: "🔍",
+        titre: "Réglage des rétroviseurs",
+        svg: "retro",
+        blocs: [
+          { t:"text", v:"Les trois rétroviseurs doivent être réglés depuis ta position assise définitive, avant tout déplacement." },
+          { t:"checklist", v:["Rétro intérieur : horizon centré, bord de la lunette visible en bas","Rétro gauche : on voit ~¼ de la carrosserie à droite du miroir","Rétro droit : même logique, légèrement tourné vers le bas en ville"] },
+          { t:"tip", v:"💡 Les angles morts restent invisibles dans les rétros — un coup d'œil rapide par-dessus l'épaule reste indispensable." }
+        ]
+      },
+      {
+        tag: "Regard", tagIcon: "👁️",
+        titre: "Le regard et la trajectoire",
+        svg: "regard",
+        blocs: [
+          { t:"text", v:"Le regard pilote naturellement la trajectoire : là où tu regardes, là où tu vas. C'est l'un des réflexes les plus importants à développer dès le départ." },
+          { t:"info", v:"✅ En ligne droite : regard loin devant (zone de freinage). En virage : viser la sortie dès l'entrée pour anticiper la trajectoire." },
+          { t:"tip",  v:"⚠️ Fixer les bords de route ou un obstacle les attire mécaniquement : apprends à « regarder par-dessus » les difficultés." }
+        ]
+      },
+      {
+        tag: "Synthèse", tagIcon: "🏁",
+        titre: "Récapitulatif du module",
+        svg: "recap",
+        blocs: [
+          { t:"text", v:"Bravo ! Tu as parcouru les 5 points clés de l'installation au poste. Voici l'essentiel à retenir :" },
+          { t:"checklist", v:["Siège réglé : dos plaqué, pédales accessibles sans tension","Mains à 9h15 sur le volant, prise ferme et souple","3 rétroviseurs réglés avant de démarrer","Regard loin devant, dans les virages vers la sortie"] },
+          { t:"info", v:"🎓 Tu peux maintenant tester tes connaissances avec le quiz de validation !" }
+        ]
+      }
+    ]
+  },
+  { id:2, titre:"Freinage + Accélération",  soustitre:"Vitesse adaptée",                   icon:"🛑", locked:true },
+  { id:3, titre:"Changements de vitesse",    soustitre:"Rapports & embrayage",              icon:"⚙️", locked:true },
+  { id:4, titre:"Arrêt / Stationnement",     soustitre:"Sécurité & signalisation",          icon:"🅿️", locked:true },
+  { id:5, titre:"Manœuvres",                 soustitre:"Marche arrière · Créneau · Demi-tour", icon:"🔄", locked:true },
+  { id:6, titre:"Clignotants + Rétroviseurs",soustitre:"ORSAC & changements de voie",      icon:"🔆", locked:true }
+];
+
+const QUIZ = [
+  {
+    q:"Quelle est la position recommandée pour les mains sur le volant ?",
+    opts:["12h00 — une main en haut","9h15 — deux mains symétriques","8h20 — confortable","10h10 — uniquement pour les virages"],
+    ok:1,
+    exp:"La position 9h15 (ou 10h10) offre le meilleur contrôle et la meilleure réactivité dans toutes les situations."
+  },
+  {
+    q:"Que faut-il vérifier avant d'ajuster les rétroviseurs ?",
+    opts:["Que le moteur tourne","Que la position du siège est définitive","Que la ceinture est attachée","Qu'il fait suffisamment jour"],
+    ok:1,
+    exp:"Les rétroviseurs doivent être réglés depuis ta position assise finale — sinon leur angle sera faux dès que tu bouges."
+  },
+  {
+    q:"En abordant un virage, où doit se porter le regard en priorité ?",
+    opts:["Sur les bords de la chaussée","Sur le tableau de bord","Vers la sortie du virage","Sur le véhicule devant"],
+    ok:2,
+    exp:"Fixer la sortie du virage permet d'anticiper la trajectoire et d'éviter l'effet de fascination vers les obstacles."
+  },
+  {
+    q:"Comment savoir si ton siège est correctement réglé en distance ?",
+    opts:["Tes jambes sont tendues sur les pédales","Tu peux appuyer à fond sans décoller le dos du dossier","Ton genou touche le volant","Tu dois te pencher pour atteindre les pédales"],
+    ok:1,
+    exp:"Le critère clé : pouvoir enfoncer à fond la pédale d'embrayage tout en gardant le dos en contact avec le dossier."
+  }
+];
+
+/* ================================================================
+   ILLUSTRATIONS SVG INLINE (sobres, sans image externe)
+   ================================================================ */
+const SVG = {
+  intro: `<svg viewBox="0 0 240 155" fill="none">
+    <rect width="240" height="155" rx="12" fill="#EFF6FF"/>
+    <ellipse cx="120" cy="90" rx="62" ry="52" fill="#BFDBFE" opacity="0.4"/>
+    <rect x="100" y="88" width="40" height="34" rx="8" fill="#3B82F6"/>
+    <circle cx="120" cy="74" r="17" fill="#FEF3C7"/>
+    <ellipse cx="120" cy="63" rx="17" ry="10" fill="#1D4ED8"/>
+    <ellipse cx="96" cy="100" rx="6" ry="12" fill="#3B82F6" transform="rotate(-18 96 100)"/>
+    <ellipse cx="144" cy="100" rx="6" ry="12" fill="#3B82F6" transform="rotate(18 144 100)"/>
+    <text x="168" y="44" font-size="20" fill="#F59E0B">★</text>
+    <text x="42" y="52" font-size="14" fill="#F59E0B" opacity="0.65">★</text>
+    <text x="182" y="128" font-size="11" fill="#F59E0B" opacity="0.4">★</text>
+    <rect x="62" y="132" width="116" height="15" rx="7" fill="#3B82F6" opacity="0.12"/>
+    <text x="120" y="143" text-anchor="middle" font-size="9" fill="#1D4ED8" font-weight="700">Module 1 · 6 slides</text>
+  </svg>`,
+
+  siege: `<svg viewBox="0 0 240 155" fill="none">
+    <rect width="240" height="155" rx="12" fill="#F0FDF4"/>
+    <rect x="48" y="98" width="100" height="20" rx="6" fill="#6B7280"/>
+    <rect x="52" y="94" width="92" height="16" rx="6" fill="#9CA3AF"/>
+    <rect x="128" y="38" width="22" height="68" rx="8" fill="#6B7280"/>
+    <rect x="130" y="42" width="18" height="62" rx="6" fill="#9CA3AF"/>
+    <rect x="48" y="116" width="100" height="6" rx="3" fill="#374151"/>
+    <rect x="58" y="118" width="12" height="4" rx="2" fill="#6B7280"/>
+    <rect x="88" y="118" width="12" height="4" rx="2" fill="#6B7280"/>
+    <circle cx="142" cy="62" r="13" fill="#FEF3C7"/>
+    <ellipse cx="142" cy="54" rx="13" ry="7" fill="#1D4ED8"/>
+    <rect x="130" y="75" width="22" height="28" rx="6" fill="#3B82F6"/>
+    <rect x="80" y="92" width="50" height="8" rx="4" fill="#1E40AF"/>
+    <rect x="38" y="96" width="42" height="6" rx="3" fill="#374151"/>
+    <line x1="174" y1="41" x2="174" y2="103" stroke="#10B981" stroke-width="2" stroke-dasharray="4"/>
+    <polygon points="174,36 170,45 178,45" fill="#10B981"/>
+    <polygon points="174,108 170,99 178,99" fill="#10B981"/>
+    <text x="182" y="74" font-size="8" fill="#10B981" font-weight="700">dos plaqué</text>
+  </svg>`,
+
+  volant: `<svg viewBox="0 0 240 155" fill="none">
+    <rect width="240" height="155" rx="12" fill="#EFF6FF"/>
+    <circle cx="120" cy="80" r="56" stroke="#CBD5E1" stroke-width="3" fill="white"/>
+    <circle cx="120" cy="80" r="50" stroke="#3B82F6" stroke-width="8" fill="none"/>
+    <line x1="120" y1="30" x2="120" y2="62" stroke="#3B82F6" stroke-width="6" stroke-linecap="round"/>
+    <line x1="120" y1="98" x2="120" y2="130" stroke="#3B82F6" stroke-width="6" stroke-linecap="round"/>
+    <line x1="70"  y1="80" x2="102" y2="80" stroke="#3B82F6" stroke-width="6" stroke-linecap="round"/>
+    <line x1="138" y1="80" x2="170" y2="80" stroke="#3B82F6" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="120" cy="80" r="13" fill="#3B82F6"/>
+    <text x="120" y="85" text-anchor="middle" font-size="10" fill="white" font-weight="800">▸▸</text>
+    <circle cx="70" cy="80" r="10" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+    <text x="70" y="85" text-anchor="middle" font-size="12">✋</text>
+    <circle cx="170" cy="80" r="10" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+    <text x="170" y="85" text-anchor="middle" font-size="12">🤚</text>
+    <text x="46" y="76" font-size="10" font-weight="800" fill="#D97706">9h</text>
+    <text x="174" y="70" font-size="10" font-weight="800" fill="#D97706">15h</text>
+    <text x="120" y="20" text-anchor="middle" font-size="10" fill="#3B82F6" font-weight="700">Position recommandée : 9h15</text>
+  </svg>`,
+
+  retro: `<svg viewBox="0 0 240 155" fill="none">
+    <rect width="240" height="155" rx="12" fill="#F8FAFC"/>
+    <rect x="88" y="28" width="64" height="108" rx="12" fill="#CBD5E1"/>
+    <rect x="92" y="32" width="56" height="100" rx="10" fill="#E2E8F0"/>
+    <rect x="94" y="36" width="22" height="18" rx="4" fill="#BAE6FD"/>
+    <rect x="124" y="36" width="22" height="18" rx="4" fill="#BAE6FD"/>
+    <rect x="108" y="31" width="24" height="8" rx="4" fill="#374151"/>
+    <rect x="70" y="40" width="18" height="11" rx="4" fill="#374151"/>
+    <rect x="152" y="40" width="18" height="11" rx="4" fill="#374151"/>
+    <path d="M70 46 L28 36 L28 86 L70 52" stroke="#10B981" stroke-width="1.8" fill="#10B98112" stroke-dasharray="3"/>
+    <path d="M170 46 L212 36 L212 86 L170 52" stroke="#10B981" stroke-width="1.8" fill="#10B98112" stroke-dasharray="3"/>
+    <path d="M108 31 L62 8 M132 31 L178 8" stroke="#3B82F6" stroke-width="1.6" stroke-dasharray="3"/>
+    <text x="20" y="102" font-size="8" fill="#10B981" font-weight="700">rétro gauche</text>
+    <text x="170" y="102" font-size="8" fill="#10B981" font-weight="700">rétro droit</text>
+    <text x="120" y="6" text-anchor="middle" font-size="8" fill="#3B82F6" font-weight="700">rétro intérieur</text>
+    <text x="120" y="148" text-anchor="middle" font-size="9" fill="#6B7280">Vue de dessus schématique</text>
+  </svg>`,
+
+  regard: `<svg viewBox="0 0 240 155" fill="none">
+    <rect width="240" height="155" rx="12" fill="#F0F9FF"/>
+    <rect x="0" y="0" width="240" height="58" fill="#BAE6FD"/>
+    <rect x="0" y="52" width="240" height="10" fill="#93C5FD" opacity="0.4"/>
+    <path d="M18 152 L120 58 L222 152" fill="#E2E8F0"/>
+    <path d="M56 152 L120 63 L184 152" fill="#CBD5E1"/>
+    <line x1="120" y1="63" x2="120" y2="152" stroke="white" stroke-width="3" stroke-dasharray="8,6"/>
+    <rect x="20" y="78" width="6" height="28" fill="#166534"/>
+    <ellipse cx="23" cy="76" rx="11" ry="13" fill="#16A34A"/>
+    <rect x="214" y="78" width="6" height="28" fill="#166534"/>
+    <ellipse cx="217" cy="76" rx="11" ry="13" fill="#16A34A"/>
+    <path d="M120 142 L120 73" stroke="#EF4444" stroke-width="2.5" stroke-dasharray="5,3"/>
+    <polygon points="120,63 115,76 125,76" fill="#EF4444"/>
+    <circle cx="120" cy="63" r="9" fill="#FEF9C3" stroke="#F59E0B" stroke-width="2"/>
+    <text x="120" y="68" text-anchor="middle" font-size="11">👁️</text>
+    <text x="140" y="98" font-size="8" fill="#EF4444" font-weight="700">regard loin</text>
+    <text x="140" y="109" font-size="8" fill="#6B7280">(zone de freinage)</text>
+  </svg>`,
+
+  recap: `<svg viewBox="0 0 240 155" fill="none">
+    <rect width="240" height="155" rx="12" fill="#F0FDF4"/>
+    <circle cx="120" cy="66" r="44" fill="#D1FAE5"/>
+    <circle cx="120" cy="66" r="36" fill="#A7F3D0"/>
+    <text x="120" y="80" text-anchor="middle" font-size="38">🏁</text>
+    <rect x="22" y="120" width="196" height="26" rx="8" fill="#059669" opacity="0.1"/>
+    <text x="120" y="131" text-anchor="middle" font-size="10" fill="#047857" font-weight="700">Module 1 complété !</text>
+    <text x="120" y="143" text-anchor="middle" font-size="9" fill="#6B7280">Prêt pour le quiz de validation</text>
+    <text x="52" y="43" font-size="17" fill="#F59E0B">★</text>
+    <text x="174" y="38" font-size="21" fill="#F59E0B">★</text>
+    <text x="38" y="98" font-size="11" fill="#F59E0B" opacity="0.45">★</text>
+    <text x="194" y="108" font-size="13" fill="#F59E0B" opacity="0.55">★</text>
+  </svg>`
+};
+
+/* ================================================================
+   ÉTAT (simulé via localStorage)
+   ================================================================ */
+const S = {
+  prenom: "Marie",
+  boite: null,
+  mod1done: false,
+  currentSlide: 0,
+  currentQ: 0,
+  answers: []
+};
+
+function loadS() {
+  try {
+    const d = JSON.parse(localStorage.getItem('monpermis') || '{}');
+    if (d.prenom)   S.prenom   = d.prenom;
+    if (d.boite)    S.boite    = d.boite;
+    if (d.mod1done) S.mod1done = true;
+  } catch(e) {}
+}
+function saveS() {
+  try { localStorage.setItem('monpermis', JSON.stringify({ prenom:S.prenom, boite:S.boite, mod1done:S.mod1done })); } catch(e) {}
+}
+
+/* ================================================================
+   NAVIGATION
+   ================================================================ */
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  if (id === 'dashboard') renderDash();
+  if (id === 'lecon')     initLecon();
+}
+
+/* ================================================================
+   INSCRIPTION
+   ================================================================ */
+function checkPwd(v) {
+  const m = document.getElementById('pwd-meter');
+  if (!v) { m.style.display='none'; return; }
+  m.style.display = 'block';
+  const hasLen = v.length >= 8, hasUp = /[A-Z]/.test(v), hasNum = /[0-9]/.test(v);
+  const score = [hasLen, hasUp, hasNum].filter(Boolean).length;
+  const cls = ['','weak','med','good'];
+  const lbl = ['','Faible','Moyen','Fort'];
+  ['sb1','sb2','sb3'].forEach((id,i) => {
+    document.getElementById(id).className = 'sbar' + (i < score ? ' ' + cls[score] : '');
+  });
+  document.getElementById('sh').textContent = lbl[score] ? 'Mot de passe ' + lbl[score].toLowerCase() : '';
+  setR('r-len', hasLen); setR('r-maj', hasUp); setR('r-num', hasNum);
+}
+function setR(id, ok) {
+  document.getElementById(id).classList.toggle('ok', ok);
+}
+function submitInscription() {
+  const p = document.getElementById('inp-prenom').value.trim();
+  const e = document.getElementById('inp-email').value.trim();
+  const w = document.getElementById('inp-pwd').value;
+  const c = document.getElementById('rgpd-cb').checked;
+  if (!p || !e || !w) { toast('⚠️ Remplis tous les champs'); return; }
+  if (!c) { toast('⚠️ Accepte la politique de confidentialité'); return; }
+  S.prenom = p; saveS();
+  goTo('boite');
+}
+
+/* ================================================================
+   CHOIX BOÎTE
+   ================================================================ */
+function pickBoite(type) {
+  S.boite = type; saveS();
+  document.getElementById('card-auto').classList.toggle('selected', type==='automatique');
+  document.getElementById('card-man' ).classList.toggle('selected', type==='manuelle');
+  setTimeout(() => goTo('dashboard'), 380);
+}
+
+/* ================================================================
+   DASHBOARD
+   ================================================================ */
+function renderDash() {
+  document.getElementById('dash-hello').textContent = `Bonjour, ${S.prenom} 👋`;
+  const done = S.mod1done ? 1 : 0;
+  const pct  = Math.round(done / 6 * 100);
+  const circ = 2 * Math.PI * 32; // ≈ 201.1
+  document.getElementById('prog-pct').textContent  = pct + '%';
+  document.getElementById('prog-txt').textContent  = `${done} module complété sur 6`;
+  document.getElementById('mini-fill').style.width = pct + '%';
+  setTimeout(() => {
+    document.getElementById('prog-circle').style.strokeDashoffset = circ - (pct/100)*circ;
+  }, 80);
+
+  const list = document.getElementById('mod-list');
+  list.innerHTML = '';
+  MODULES.forEach(m => {
+    const done2 = m.id===1 && S.mod1done;
+    const lock  = m.locked;
+    const el    = document.createElement('div');
+    el.className = 'mod-item' + (m.id===1?' clickable':'') + (lock?' locked':'');
+    if (m.id===1) el.onclick = () => goTo('lecon');
+    el.innerHTML = `
+      <div class="mod-icon ${done2?'ico-done':lock?'ico-lock':'ico-todo'}">${done2?'✅':m.icon}</div>
+      <div class="mod-info">
+        <div class="mod-title">${m.titre}</div>
+        <div class="mod-sub">${m.soustitre}</div>
+      </div>
+      <span class="mod-badge ${done2?'mb-done':lock?'mb-lock':'mb-todo'}">${done2?'Complété':lock?'À venir':'Commencer'}</span>`;
+    list.appendChild(el);
+  });
+}
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+/* ================================================================
+   LEÇON — SLIDES
+   ================================================================ */
+function initLecon() {
+  S.currentSlide = 0;
+  renderSlide();
+}
+function renderSlide(dir) {
+  const slides = MODULES[0].slides;
+  const sl     = slides[S.currentSlide];
+  const isLast = S.currentSlide === slides.length - 1;
+
+  let html = `<div class="slide active${dir==='left'?' going-left':''}">`;
+  html += `<div class="slide-tag"><span>${sl.tagIcon}</span>${sl.tag}</div>`;
+  html += `<h2 class="slide-title">${sl.titre}</h2>`;
+  if (sl.svg && SVG[sl.svg]) html += `<div class="slide-svg">${SVG[sl.svg]}</div>`;
+  html += `<div class="slide-body">`;
+  for (const b of sl.blocs) {
+    if (b.t === 'text')      html += `<p class="slide-text">${b.v}</p>`;
+    else if (b.t === 'info') html += `<div class="info-box"><p>${b.v}</p></div>`;
+    else if (b.t === 'tip')  html += `<div class="tip-box"><p>${b.v}</p></div>`;
+    else if (b.t === 'checklist') {
+      html += `<ul class="checklist">` + b.v.map(i => `<li class="cl-item"><span class="cl-icon">✓</span><span>${i}</span></li>`).join('') + `</ul>`;
+    }
+  }
+  html += `</div></div>`;
+  document.getElementById('slide-wrap').innerHTML = html;
+
+  document.getElementById('btn-prev').style.display = S.currentSlide > 0 ? 'flex' : 'none';
+  const nb = document.getElementById('btn-next');
+  if (isLast) { nb.textContent = '🧠 Passer au quiz'; nb.className = 'btn btn-success'; }
+  else        { nb.textContent = 'Suivant →';          nb.className = 'btn btn-blue'; }
+
+  // Dots
+  document.getElementById('lecon-dots').innerHTML = slides.map((_,i) =>
+    `<div class="dot ${i<S.currentSlide?'done':i===S.currentSlide?'active':''}"></div>`
+  ).join('');
+  document.getElementById('slide-ctr').textContent = `${S.currentSlide+1} / ${slides.length}`;
+}
+function nextSlide() {
+  const slides = MODULES[0].slides;
+  if (S.currentSlide < slides.length - 1) { S.currentSlide++; renderSlide('right'); }
+  else { goTo('quiz'); initQuiz(); }
+}
+function prevSlide() {
+  if (S.currentSlide > 0) { S.currentSlide--; renderSlide('left'); }
+}
+
+/* ================================================================
+   QUIZ
+   ================================================================ */
+function initQuiz() {
+  S.currentQ = 0; S.answers = [];
+  renderQ();
+}
+function renderQ() {
+  const q   = QUIZ[S.currentQ];
+  const pct = (S.currentQ / QUIZ.length) * 100;
+  document.getElementById('quiz-sub').textContent   = `Module 1 · Question ${S.currentQ+1} sur ${QUIZ.length}`;
+  document.getElementById('quiz-pfill').style.width = pct + '%';
+
+  const letters = ['A','B','C','D'];
+  let html = `<div class="quiz-body">
+    <div class="q-card">
+      <div class="q-num">Question ${S.currentQ+1} / ${QUIZ.length}</div>
+      <div class="q-text">${q.q}</div>
+      <div class="options" id="opts">`;
+  q.opts.forEach((o,i) => {
+    html += `<button class="opt" id="opt${i}" onclick="answer(${i})">
+      <span class="opt-letter">${letters[i]}</span><span>${o}</span></button>`;
+  });
+  html += `</div><div id="fb"></div></div></div>`;
+  document.getElementById('quiz-body').innerHTML = html;
+}
+function answer(idx) {
+  const q = QUIZ[S.currentQ];
+  const ok = idx === q.ok;
+  S.answers.push(ok);
+
+  q.opts.forEach((_,i) => {
+    const btn = document.getElementById('opt'+i);
+    btn.classList.add('locked');
+    btn.onclick = null;
+    if (i === q.ok) btn.classList.add('correct');
+    else if (i === idx) btn.classList.add('wrong');
+  });
+
+  document.getElementById('fb').innerHTML =
+    `<div class="fb ${ok?'fb-ok':'fb-bad'}">
+      <div class="fb-title">${ok?'✅ Bonne réponse !':'❌ Pas tout à fait…'}</div>
+      <div class="fb-desc">${q.exp}</div>
+     </div>`;
+
+  const isLast = S.currentQ === QUIZ.length - 1;
+  const wrap = document.querySelector('.quiz-body');
+  const btn  = document.createElement('div');
+  btn.style.padding = '0 0 20px';
+  btn.innerHTML = `<button class="btn btn-blue" style="margin-top:10px" onclick="${isLast?'showScore()':'nextQ()'}">
+    ${isLast?'🏁 Voir mon score':'Question suivante →'}</button>`;
+  wrap.appendChild(btn);
+}
+function nextQ() { S.currentQ++; renderQ(); }
+function showScore() {
+  const total = QUIZ.length;
+  const good  = S.answers.filter(Boolean).length;
+  const pct   = Math.round(good/total*100);
+
+  document.getElementById('quiz-pfill').style.width = '100%';
+  document.getElementById('quiz-sub').textContent   = 'Quiz terminé !';
+
+  if (pct >= 50) { S.mod1done = true; saveS(); }
+
+  const cls   = pct===100?'sc-perfect':pct>=50?'sc-good':'sc-retry';
+  const color = pct===100?'var(--success)':pct>=50?'var(--warning)':'var(--danger)';
+  const emoji = pct===100?'🎉':pct>=75?'👍':pct>=50?'😊':'💪';
+  const title = pct===100?'Parfait !':pct>=75?'Très bien !':pct>=50?'Pas mal !':'Continue à réviser !';
+  const sub   = pct>=50
+    ? (pct===100?'Tu as tout bon ! Ce module est validé.':'L\'essentiel est acquis, module validé !')
+    : 'Relis le cours et retente le quiz pour valider ce module.';
+
+  document.getElementById('quiz-body').innerHTML = `
+    <div class="score-screen">
+      <div class="score-emoji">${emoji}</div>
+      <div class="score-circle ${cls}">
+        <div class="score-val" style="color:${color}">${good}/${total}</div>
+        <div class="score-pct">${pct}%</div>
+      </div>
+      <div>
+        <div class="score-title">${title}</div>
+        <p class="score-sub">${sub}</p>
+      </div>
+      <div class="score-actions">
+        <button class="btn btn-success" onclick="goTo('dashboard')">🏠 Tableau de bord</button>
+        ${pct<50?`<button class="btn btn-ghost" onclick="initQuiz()" style="color:var(--text)">🔁 Recommencer le quiz</button>`:''}
+      </div>
+    </div>`;
+}
+
+/* ================================================================
+   TOAST
+   ================================================================ */
+function toast(msg, ms=2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), ms);
+}
+
+/* ── Init ── */
+loadS();
+renderDash();
+</script>
+</body>
+</html>
